@@ -109,7 +109,7 @@ const DIENST={
  netflix:{n:'Netflix',re:/^netflix/i,ids:[8,1796],w:/^netflix\.com$/,s:q=>'https://www.netflix.com/search?q='+q},
  disney:{n:'Disney+',re:/^disney ?(\+|plus)/i,ids:[337],w:/^disneyplus\.com$/,s:()=>'https://www.disneyplus.com/'},
  apple:{n:'Apple TV',re:/^apple tv( ?\+| plus)?$/i,ids:[350],w:/^tv\.apple\.com$/,s:q=>'https://tv.apple.com/search?term='+q},
- hbo:{n:'HBO Max',re:/^(hbo )?max\b/i,ids:[1899],w:/^((play|www)\.)?(hbomax|max)\.com$/,s:()=>'https://play.hbomax.com/'},
+ hbo:{n:'HBO Max',re:/^(hbo )?max\b/i,ids:[1899],w:/^((play|www)\.)?(hbomax|max)\.com$/,s:q=>'https://play.hbomax.com/search?q='+q},
  paramount:{n:'Paramount+',re:/^paramount ?(\+|plus)/i,ids:[531],w:/^paramountplus\.com$/,s:()=>'https://www.paramountplus.com/'}};
 const LAND={AT:'Österreich',CH:'Schweiz',DE:'Deutschland'};
 let S={key:'',land:'AT',an:Object.keys(DIENST),merk:[]};try{S=Object.assign(S,JSON.parse(localStorage.getItem('tvkino')||'{}'))}catch(e){}
@@ -310,20 +310,23 @@ function suche(){
   f.oninput=()=>{clearTimeout(uhr);uhr=setTimeout(los,350)};los();f.focus()}
 async function wo(x){const [n,r]=await Promise.all([anbieter(),tmdb(x.a+'/'+x.id+'/watch/providers')]),c=r.results[S.land]||{},l=[...(c.flatrate||[]),...(c.ads||[]),...(c.free||[])].map(y=>y.provider_id);return S.an.filter(k=>n[k].some(i=>l.includes(i)))}
 
+// Die HBO-App oeffnet nur bestimmte Adressen (play.hbomax.com/movie/ID, /show/ID, /search). Alte Adressen umschreiben, Unbrauchbares weglassen
+function hboLink(u){const m=/\/(movies?|shows?|series|mini-series|standalone|topical|event)\/(?:[^\/?#]+\/)?([0-9a-f]{8}-[0-9a-f-]{27})/i.exec(u);if(!m)return'';const a=m[1].toLowerCase();return'https://play.hbomax.com/'+(/^movie/.test(a)?'movie':/^(show|series)/.test(a)?'show':a)+'/'+m[2].toLowerCase()}
+
 // ---- Direkter Link: Wikidata kennt zu vielen Titeln die Nummer beim Dienst ----
 async function direkt(x){
   const id=x.a+x.id;if(links[id])return links[id];
   const q=`SELECT ?v ?f WHERE { ?i wdt:${x.a==='movie'?'P4947':'P4983'} "${+x.id}" . ?i ?c ?v . ?p wikibase:directClaim ?c ; wikibase:propertyType wikibase:ExternalId ; rdfs:label ?l ; wdt:P1630 ?f . FILTER(LANG(?l)="en") FILTER(REGEX(?l,"Netflix|Disney|Apple TV|HBO|Paramount")) }`;
   const st=new AbortController(),u=setTimeout(()=>st.abort(),6000),o={};
   try{const r=await(await fetch('https://query.wikidata.org/sparql?format=json&query='+encodeURIComponent(q),{signal:st.signal,headers:{Accept:'application/sparql-results+json'}})).json();
-    r.results.bindings.forEach(b=>{try{const a=new URL(b.f.value.replace('$1',encodeURIComponent(b.v.value).replace(/%2F/g,'/'))),h=a.hostname.replace(/^www\./,'');if(a.protocol!=='https:')a.protocol='https:';for(const k in DIENST)if(DIENST[k].w.test(h)&&!o[k])o[k]=a.href}catch(e){}});links[id]=o
+    r.results.bindings.forEach(b=>{try{const a=new URL(b.f.value.replace('$1',encodeURIComponent(b.v.value).replace(/%2F/g,'/'))),h=a.hostname.replace(/^www\./,'');if(a.protocol!=='https:')a.protocol='https:';for(const k in DIENST)if(DIENST[k].w.test(h)&&!o[k]){const y=k==='hbo'?hboLink(a.href):a.href;if(y)o[k]=y}}catch(e){}});links[id]=o
   }catch(e){}finally{clearTimeout(u)}return o}
 
 // Welche Knoepfe gibt es fuer diesen Titel? haupt 2 = direkter Link, 1 = nur Dienst oeffnen
 function wege(x,w,l){const o=[];w.forEach(k=>{const s=DIENST[k],u=l[k],nf=k==='netflix'&&/^https:\/\/www\.netflix\.com\/(?:[a-z-]+\/)?title\/(\d+)/.exec(u||'');
   if(nf){o.push({k,haupt:3,t:'Netflix abspielen',u:'https://www.netflix.com/watch/'+nf[1],klein:'Startet direkt'});if(x.a==='tv')o.push({haupt:0,t:'Alle Folgen in Netflix',u})}
   else if(u)o.push({k,haupt:2,t:'In '+s.n+' ansehen',u});
-  else o.push({k,haupt:1,such:1,t:s.n+' öffnen',u:s.s(encodeURIComponent(x.t)),klein:'Titel wird kopiert, dort in die Suche einfügen',f:()=>{try{navigator.clipboard.writeText(x.t).catch(()=>{})}catch(e){}}})});return o}
+  else o.push({k,haupt:1,such:1,t:s.n+' öffnen',u:s.s(encodeURIComponent(x.t)),klein:k==='hbo'?'Öffnet die Suche, Titel ist kopiert':'Titel wird kopiert, dort in die Suche einfügen',f:()=>{try{navigator.clipboard.writeText(x.t).catch(()=>{})}catch(e){}}})});return o}
 const details=x=>tmdb(x.a+'/'+x.id,{append_to_response:'videos,images,watch/providers',include_video_language:'de,en',include_image_language:'de,en,null'});
 
 // ---- Details ----
@@ -382,7 +385,7 @@ function geh(s){lauf++;FILM.halt();SZENE.halt();document.body.classList.remove('
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{if(b.dataset.s==='wuerfel')return wuerfel();if(b.dataset.s==='kino'){drin=false;filter=''}geh(b.dataset.s)});
 geh(S.key?'kino':'start');
 // Gibt es eine neue Version? Dann still laden
-const VERSION=24;async function frisch(){try{const t=await(await fetch(location.pathname,{cache:'reload'})).text(),v=/const VERSION=(\d+)/.exec(t);if(v&&+v[1]>VERSION&&!$('d').open&&jetzt!=='start')location.reload()}catch(e){}}
+const VERSION=25;async function frisch(){try{const t=await(await fetch(location.pathname,{cache:'reload'})).text(),v=/const VERSION=(\d+)/.exec(t);if(v&&+v[1]>VERSION&&!$('d').open&&jetzt!=='start')location.reload()}catch(e){}}
 setTimeout(frisch,2500);if(S.key)setTimeout(kiLaden,3500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)frisch()});
 }
 </script></body></html>
