@@ -45,13 +45,14 @@ html.voll{background:#000;min-height:calc(100% + env(safe-area-inset-top))}body.
 /* Trailer liegt fest hinter der Buehne; laeuft er, bleicht das Filmbild darueber aus */
 @property --m{syntax:'<number>';inherits:false;initial-value:1}
 .bild iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
-#film{position:fixed;top:0;left:0;right:0;height:var(--H,100dvh);z-index:-1;pointer-events:none;overflow:hidden;background:#000}body.voll{background:none}
-#film div{--vh:calc(var(--H,100dvh)*.54);position:absolute;top:0;left:42%;height:var(--vh);width:calc(var(--vh)*16/9);overflow:hidden;transform:translateX(-50%);-webkit-mask:linear-gradient(#000 62%,#0000);mask:linear-gradient(#000 62%,#0000)}
+#film,#szenen{position:fixed;top:0;left:0;right:0;height:var(--H,100dvh);z-index:-1;pointer-events:none;overflow:hidden;background:#000}body.voll{background:none}
+#film div,#szenen div{--vh:calc(var(--H,100dvh)*.54);position:absolute;top:0;left:42%;height:var(--vh);width:calc(var(--vh)*16/9);overflow:hidden;transform:translateX(-50%);-webkit-mask:linear-gradient(#000 62%,#0000);mask:linear-gradient(#000 62%,#0000)}
 #film iframe{position:absolute;left:50%;top:50%;margin:-151px 0 0 -240px;width:480px;height:270px;border:0}
 .ton.an{background:#f00d1c;border-color:#f00d1c}
+#szenen img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.3s;animation:fahrt 9s linear both}#szenen img.on{opacity:1}#szenen img:nth-child(even){animation-name:fahrt2}@keyframes fahrt{from{transform:scale(1.1) translateX(5%)}to{transform:scale(1.2) translateX(-6%)}}@keyframes fahrt2{from{transform:scale(1.22) translateX(-5%)}to{transform:scale(1.1) translateX(5%)}}
 .bg img{-webkit-mask:linear-gradient(rgb(0 0 0/var(--m)) 34%,#000 60%);mask:linear-gradient(rgb(0 0 0/var(--m)) 34%,#000 60%);transition:opacity .6s,--m .6s!important}body.film .e2 .bg img{--m:0;opacity:.3}
-@media(orientation:landscape){#film div{--vh:max(var(--H,100dvh),56.25vw);top:50%;left:50%;transform:translate(-50%,-50%);-webkit-mask:none;mask:none}}
-.paar2{display:flex;gap:10px}.ton{width:48px;padding:0}.ton svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+@media(orientation:landscape){#film div,#szenen div{--vh:max(var(--H,100dvh),56.25vw);top:50%;left:50%;transform:translate(-50%,-50%);-webkit-mask:none;mask:none}}
+.paar2{display:flex;gap:8px;white-space:nowrap}.paar2 .leer{padding:0 12px}.trl{text-decoration:none}.ton{width:48px;padding:0}.ton svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 div.bild{position:relative;aspect-ratio:16/9!important;background:#000!important}
 .e1 .bg:after{background:linear-gradient(90deg,#000e,#000a 34%,#0000 72%),linear-gradient(#0009,#0000 18%,#0000 48%,#000a 78%,#000)}
 .e2 .bg:after{background:linear-gradient(#000b,#0009 30%,#000c 60%,#000f)}
@@ -204,7 +205,7 @@ const FILM=(()=>{
   let P=null,w=null,d,f,key='',liste=[],nr=0,titel='',an=false,takt=0,still=0,zuletzt=0,laut=false,frei=false,fehl=0,tipp=0,warte='',cb=()=>{},gross=()=>{};
   const tu=(n,...a)=>{try{return P?P[n](...a):undefined}catch(e){}},zeige=x=>document.body.classList.toggle('film',x),groesse=()=>{f.style.transform='scale('+d.offsetWidth/480*1.34+')'};
   const ton=x=>{laut=x;tu(x?'unMute':'mute');cb(x)};
-  function bau(k){if(w||S.vor===false)return;w=el('div');w.id='film';w.setAttribute('aria-hidden','true');d=el('div');f=rahmen(k,{autoplay:0,mute:1,controls:0,disablekb:1,iv_load_policy:3,enablejsapi:1,origin:location.origin});f.tabIndex=-1;d.appendChild(f);w.appendChild(d);document.body.prepend(w);groesse();
+  function bau(k){if(w||V()!=='video')return;w=el('div');w.id='film';w.setAttribute('aria-hidden','true');d=el('div');f=rahmen(k,{autoplay:0,mute:1,controls:0,disablekb:1,iv_load_policy:3,enablejsapi:1,origin:location.origin});f.tabIndex=-1;d.appendChild(f);w.appendChild(d);document.body.prepend(w);groesse();
     ytladen().then(Y=>{const y=new Y.Player(f,{events:{onReady:()=>{P=y;const z=warte;warte='';if(z)los(z)},onApiChange:()=>{try{y.unloadModule('captions')}catch(e){}},onStateChange:e=>{if(e.data===0&&an&&zuletzt>1)halt()},onError:()=>{if(an)naechster()}}})}).catch(()=>{w.remove();w=null})}
   function naechster(){zeige(false);nr++;if(nr<liste.length)start();else halt()}
   function los(l){liste=l;nr=0;titel=l.titel||'';bau(l[0].key);if(!P){warte=l;return}start()}
@@ -220,18 +221,25 @@ const FILM=(()=>{
   function schalter(g){if(!an||!P)return false;gross=g;if(laut){S.ton=false;ton(false)}else{S.ton=true;frei=true;fehl=0;tipp=Date.now();still=0;ton(true);tu('playVideo')}merke();return true}
   ['touchend','click'].forEach(n=>document.addEventListener(n,e=>{if(an&&!(e.target.closest&&e.target.closest('.ton,dialog')))frei1()},{capture:true,passive:true}));
   return{bau,los,halt,frei:frei1,schalter,melde:g=>{cb=g;g(laut)}}})();
+// Vorschau: 'bild' = Szenenbilder von TMDB (nie Werbung), 'video' = YouTube-Trailer, 'aus'
+const V=()=>S.vor===false?'aus':S.vorArt||'bild';
+const SZENE=(()=>{let w=null,d,uhr,lauf2=0;
+  function halt(){lauf2++;clearTimeout(uhr);if(!w)return;const alt=[...d.children];if(alt.length){document.body.classList.remove('film');setTimeout(()=>alt.forEach(i=>i.remove()),700)}}
+  function los(l){halt();const n=lauf2;if(!l.length)return;if(!w){w=el('div');w.id='szenen';w.setAttribute('aria-hidden','true');d=el('div');w.appendChild(d);document.body.prepend(w)}
+    let i=0;const zeig=()=>{const g=new Image();g.alt='';g.onload=()=>{if(n!==lauf2)return;d.appendChild(g);g.offsetWidth;g.className='on';document.body.classList.add('film');const vor=[...d.children].filter(x=>x!==g);setTimeout(()=>vor.forEach(x=>x.remove()),1400);if(l.length>1){new Image().src=l[(i+1)%l.length];uhr=setTimeout(()=>{i=(i+1)%l.length;zeig()},5200)}};g.onerror=()=>{if(n===lauf2&&l.length>1){l.splice(i,1);i%=l.length;zeig()}};g.src=l[i]};zeig()}
+  return{los,halt}})();
+const szenen=i=>((i.images||{}).backdrops||[]).filter(b=>!b.iso_639_1&&b.file_path&&(b.width||1280)>=1200).slice(0,9).map(b=>BILD+'w1280'+b.file_path);
 // Hintergrundbild weich ueberblenden
-function maler(bg,nr){let z=0,uhr;return{neu(){this.halt();return++z},halt(){clearTimeout(uhr);FILM.halt()},film(key,k){clearTimeout(uhr);if(S.vor===false||!key)return;uhr=setTimeout(()=>{if(k===z&&nr===lauf&&!document.hidden&&!$('d').open)FILM.los(key)},60)},ist:k=>k===z&&nr===lauf,leer(){bg.querySelectorAll('img').forEach(i=>i.remove())},mal(p,g,k){if(!p)return;const i=new Image();i.alt='';i.k=k;i.onload=()=>{if(nr!==lauf||k!==z)return;bg.appendChild(i);i.offsetWidth;i.className='on';setTimeout(()=>[...bg.children].forEach(j=>{if(j!==i&&j.k!==z)j.remove()}),650)};i.src=BILD+g+p}}}
+function maler(bg,nr){let z=0,uhr;return{neu(){this.halt();return++z},halt(){clearTimeout(uhr);FILM.halt();SZENE.halt()},bilder(i,k){if(V()!=='bild')return;clearTimeout(uhr);const l=szenen(i);if(!l.length&&i.backdrop_path)l.push(BILD+'w1280'+i.backdrop_path);uhr=setTimeout(()=>{if(k===z&&nr===lauf)SZENE.los(l)},700)},film(key,k){if(V()!=='video'||!key)return;clearTimeout(uhr);uhr=setTimeout(()=>{if(k===z&&nr===lauf&&!document.hidden&&!$('d').open)FILM.los(key)},60)},ist:k=>k===z&&nr===lauf,leer(){bg.querySelectorAll('img').forEach(i=>i.remove())},mal(p,g,k){if(!p)return;const i=new Image();i.alt='';i.k=k;i.onload=()=>{if(nr!==lauf||k!==z)return;bg.appendChild(i);i.offsetWidth;i.className='on';setTimeout(()=>[...bg.children].forEach(j=>{if(j!==i&&j.k!==z)j.remove()}),650)};i.src=BILD+g+p}}}
 const grund=i=>{const f=((i.images||{}).posters||[]).filter(p=>!p.iso_639_1)[0];return quer()?[i.backdrop_path||i.poster_path,'w1280']:f?[f.file_path,'w780']:[i.backdrop_path||i.poster_path,'w1280']};
 function kino(){document.body.classList.add('voll');document.documentElement.classList.add('voll');masse();drin?ebene2():ebene1()}
 async function wortmarke(b){if(!b.net)return'';if(schrift[b.d]!=null)return schrift[b.d];try{const r=await tmdb('network/'+b.net);return schrift[b.d]=b.yt&&!/youtube/i.test(r.name||'')?'':r.logo_path||''}catch(e){return''}}
 
-// Trailer-Kino: Liste von KinoCheck, Bilder und Texte von TMDB
-const YTKAT=[['Neu','latest',''],['Beliebt','trending',''],...['Action','Komödie','Horror','Thriller','Science Fiction','Familie','Drama','Animation'].map(g=>[g==='Science Fiction'?'Sci-Fi':g,'trending',g]),['Superhelden','trending','Superhero'],['Gemerkt',null]];
-async function ytHole(k,a,page,min=12){const o=[],da=new Set();let max=page,p=page;for(let v=0;v<6&&o.length<min&&p<=max;v++,p++){const u='https://api.kinocheck.com/trailers/'+k[1]+'?language=de&limit=40&page='+p+(k[2]?'&genres='+encodeURIComponent(k[2]):'');let j=puffer[u];
-      if(!j){if(KC.voll())throw Error('KinoCheck macht für heute Pause. Morgen geht es weiter.');KC.s.n++;KC.sichern();const r=await fetch(u);if(r.status===429)KC.aus='Tageslimit erreicht';if(!r.ok)throw Error('KinoCheck antwortet nicht ('+r.status+')');j=puffer[u]=await r.json()}
-      max=(j._metadata||{}).total_pages||1;const l=Object.keys(j).filter(n=>/^\d+$/.test(n)).map(n=>j[n]).filter(y=>y.youtube_video_id&&y.resource&&y.resource.tmdb_id&&(y.resource.type==='show'?'tv':'movie')===a&&!da.has(y.resource.tmdb_id)&&da.add(y.resource.tmdb_id));
-      (await Promise.all(l.map(async y=>{try{return{...kurz(await details({a,id:y.resource.tmdb_id}),a),yt:y.youtube_video_id,ytn:y.title||''}}catch(e){return null}}))).forEach(x=>{if(x&&x.p)o.push(x)})}
+// Trailer-Kino: Titel von TMDB, dazu die gespeicherten deutschen Trailer. Braucht keine Abfrage bei KinoCheck
+const tagPlus=n=>{const d=new Date(Date.now()+n*864e5);return d.toISOString().slice(0,10)};
+const YTKAT=[['Neu',()=>({'primary_release_date.gte':tagPlus(-45),'primary_release_date.lte':tagPlus(500)}),()=>({'first_air_date.gte':tagPlus(-60),'first_air_date.lte':tagPlus(400)})],['Beliebt',()=>({}),()=>({})],...GENRE.filter(g=>g[0]!=='Dokus').map(g=>[g[0],()=>({with_genres:g[1]}),()=>({with_genres:g[2]})]),['Superhelden',()=>({with_keywords:'9715'}),()=>({with_keywords:'9715'})],['Gemerkt',null]];
+async function ytHole(k,a,page,min=12){const o=[],da=new Set(),liste=Object.keys(KI.d).length>500;let max=page,p=page;for(let v=0;v<6&&o.length<min&&p<=max;v++,p++){const t=await tmdb('discover/'+a,{sort_by:'popularity.desc',include_adult:'false',...k[a==='movie'?1:2](),page:p});max=Math.min(t.total_pages||1,60);
+      t.results.forEach(x=>{const y=KI.d[a+x.id];if(!x.poster_path||da.has(x.id)||(liste&&!y))return;da.add(x.id);o.push({...kurz(x,a),yt:y?y.split(' ')[0]:'',ytn:y?'KinoCheck Deutsch':''})})}
   return{l:o,naechste:p,mehr:p<=max}}
 const ytLink=k=>'https://www.youtube.com/watch?v='+encodeURIComponent(k);
 
@@ -242,7 +250,7 @@ function ebene1(){
   B.forEach((b,i)=>{const k=el('button'),kd=el('div','',b.n);k.appendChild(kd);k.setAttribute('aria-label',b.n);k.onclick=()=>i===da?rein():lo.scrollTo({top:i*k.offsetHeight,behavior:'smooth'});lo.appendChild(k);
     if(b.d)Promise.all([wortmarke(b),anbieter()]).then(([w])=>{const p=w||zeichen[b.d];if(!p||nr!==lauf)return;const g=new Image();g.alt='';if(!w)g.className='kachel';g.onload=()=>{kd.textContent='';kd.appendChild(g)};g.src=BILD+(/\.svg$/.test(p)?'original':w?'w300':'w154')+p}).catch(()=>{})});
   const setze=async i=>{const b=B[i],k=M.neu();platz=i%N;h.textContent=b.n;j.innerHTML='';j.append(b.j+'  |  ',el('span','',b.f));x.textContent=b.x;tun.innerHTML='';const r=el('button','rot');r.innerHTML='JETZT ANSEHEN'+PFEIL;r.onclick=rein;const z=el('button','leer','…');z.onclick=rein;tun.append(r,z);
-    try{if(b.yt){const t=await ytHole(YTKAT[1],'movie',1,1);if(!M.ist(k))return;const n=Object.keys(KI.d).length;z.textContent=n?n.toLocaleString('de-AT')+' TITEL MIT TRAILER':'NEUE TRAILER';const e=t.l.filter(q=>q.b)[0];if(!e)return;const d=await details(e);if(!M.ist(k))return;M.mal(...grund(d),k);FILM.bau(e.yt);return}
+    try{if(b.yt){const t=await ytHole(YTKAT[1],'movie',1,1);if(!M.ist(k))return;const n=Object.keys(KI.d).length;z.textContent=n?n.toLocaleString('de-AT')+' TITEL MIT TRAILER':'NEUE TRAILER';const e=t.l.filter(q=>q.b)[0];if(!e)return;const d=await details(e);if(!M.ist(k))return;M.mal(...grund(d),k);if(e.yt)FILM.bau(e.yt);return}
       const [f,t]=await Promise.all(['movie','tv'].map(a=>roh({},a,b.d)));if(!M.ist(k))return;z.textContent=f.total_results.toLocaleString('de-AT')+' FILME · '+t.total_results.toLocaleString('de-AT')+' SERIEN';
       const l=f.results.filter(q=>q.backdrop_path),e=l[(new Date().getDate()+i%N)%Math.min(6,l.length||1)];if(!e)return;const d=await details({a:'movie',id:e.id});if(!M.ist(k))return;M.mal(...grund(d),k);const y=await trailer({a:'movie',id:e.id},d)||((d.videos||{}).results||[]).filter(v=>v.site==='YouTube')[0];const yk=y&&(y.key||y[0].key);if(yk&&M.ist(k))FILM.bau(yk)
     }catch(e){if(M.ist(k)){tun.innerHTML='';x.textContent='';fehler(e,x)}}};
@@ -265,7 +273,7 @@ function ebene2(){
   async function setze(q,c){
     const k=M.neu();mk(q);lg.innerHTML='';lg.appendChild(el('b','',q.t));fa.textContent=q.j;st.textContent='';tx.textContent='';ro.scrollTop=0;tun.innerHTML='';tun.appendChild(el('button','rot warte','Einen Moment …'));c.removeAttribute('href');
     const v=Math.round(q.v/2);for(let i=1;i<6;i++)st.appendChild(el('b',i<=v?'an':'','★'));st.setAttribute('aria-label',v+' von 5 Sternen');
-    try{const kp=details(q).then(async i=>{const l=await trailer(q,i);if(!q.yt)return l;const titel=(l&&l.titel)||q.t;return Object.assign([{key:q.yt,name:q.ytn||'',de:true,z:200},...(l||[]).filter(y=>y.key!==q.yt)],{titel})}).catch(()=>'');kp.then(y=>{if(M.ist(k))M.film(y,k)});const [i,w,l]=await Promise.all([details(q),b.yt?[]:wo(q),b.yt?{}:direkt(q)]);if(!M.ist(k))return;M.mal(...grund(i),k);
+    try{const kp=details(q).then(async i=>{const l=await trailer(q,i);if(!q.yt)return l;const titel=(l&&l.titel)||q.t;return Object.assign([{key:q.yt,name:q.ytn||'',de:true,z:200},...(l||[]).filter(y=>y.key!==q.yt)],{titel})}).catch(()=>'');kp.then(y=>{if(M.ist(k))M.film(y,k)});details(q).then(i=>{if(M.ist(k))M.bilder(i,k)}).catch(()=>{});const [i,w,l]=await Promise.all([details(q),b.yt?[]:wo(q),b.yt?{}:direkt(q)]);if(!M.ist(k))return;M.mal(...grund(i),k);
       const g0=(i.images||{}).logos||[],p=g0.filter(z=>z.iso_639_1==='de')[0]||g0.filter(z=>z.iso_639_1==='en')[0];if(p){const g=new Image();g.alt=q.t;g.onload=()=>{if(M.ist(k)){lg.innerHTML='';lg.appendChild(g)}};g.src=BILD+(/\.svg$/.test(p.file_path)?'original':'w500')+p.file_path}
       fa.innerHTML='';fa.append(q.j+' | ',el('span','',[((i.genres||[])[0]||{}).name,i.runtime?i.runtime+' Min.':i.number_of_seasons?i.number_of_seasons+(i.number_of_seasons===1?' Staffel':' Staffeln'):''].filter(Boolean).join(' · ')));
       tx.textContent=i.overview||'Noch keine Beschreibung.';rollt();
@@ -273,7 +281,7 @@ function ebene2(){
       if(e){const a=el('a','rot');a.href=e.u;a.setAttribute('aria-label',e.t);a.appendChild(el('span','',e.haupt===3?'ABSPIELEN':e.haupt===2?'ANSEHEN':'ÖFFNEN'));a.insertAdjacentHTML('beforeend',PFEIL);if(e.f)a.addEventListener('click',e.f);tun.appendChild(a);c.href=e.u;c.kl=e.f}else tun.appendChild(el('button','rot warte','NICHT VERFÜGBAR'));
       const p2=el('div','paar2'),auf=t=>{M.halt();zeig(q,t)};p2.appendChild(knopf('MEHR INFOS','leer',()=>auf()));
 tun.appendChild(p2);
-      const key=await kp;if(!M.ist(k))return;if(key){const s=knopf('','leer ton',()=>{if(!FILM.schalter(()=>{if(M.ist(k))auf(1)}))auf(1)});s.setAttribute('aria-label','Ton vom Trailer');s.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/></svg>';p2.appendChild(s);FILM.melde(an=>{s.classList.toggle('an',an);s.setAttribute('aria-pressed',an)})}
+      const key=await kp;if(!M.ist(k))return;if(key&&V()!=='video'){const t=el('a','leer trl','TRAILER');t.href=ytLink(key[0].key);t.setAttribute('aria-label','Trailer in YouTube ansehen');if(!b.yt)p2.appendChild(t)}else if(key){const s=knopf('','leer ton',()=>{if(!FILM.schalter(()=>{if(M.ist(k))auf(1)}))auf(1)});s.setAttribute('aria-label','Ton vom Trailer');s.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/></svg>';p2.appendChild(s);FILM.melde(an=>{s.classList.toggle('an',an);s.setAttribute('aria-pressed',an)})}
     }catch(e){if(!M.ist(k))return;tun.innerHTML='';tun.appendChild(knopf('NOCHMALS LADEN','leer',()=>setze(q,c)))}}
   function dazu(l){l.forEach(q=>{const i=L.length;L.push(q);const c=el('a'),x=el('div');c.setAttribute('aria-label',q.t);c.setAttribute('role','link');x.appendChild(el('span','',q.t));const g=new Image();g.alt='';g.loading='lazy';g.src=BILD+'w342'+q.p;x.appendChild(g);c.appendChild(x);
     c.addEventListener('click',e=>{if(i!==da||!c.href){e.preventDefault();zu(i);return}if(c.kl)c.kl()});co.appendChild(c)});dreh()}
@@ -333,7 +341,7 @@ async function zeig(x,ton){
     const a=(t,k,u,klein,f)=>{const e=el('a','knopf'+k,t);e.href=u;if(klein)e.appendChild(el('small','',klein));if(f)e.addEventListener('click',f);kn.appendChild(e)};const W=wege(x,w,l),suchen=W.some(y=>y.such);W.forEach(y=>a(y.t,y.haupt?' los':'',y.u,y.klein,y.f));
     if(!w.length)kn.appendChild(el('p','daten','Läuft in '+LAND[S.land]+' gerade in keinem deiner Dienste.'));
     if((suchen||!w.length)&&/^https:\/\/www\.themoviedb\.org\//.test(c2.link||''))a('Direktlinks auf TMDB zeigen','',c2.link,'Dort auf das Symbol vom Dienst tippen');
-    let tl=await trailer(x,i);if(nr!==offen)return;if(x.yt)tl=[{key:x.yt,name:x.ytn||'',de:true},...(tl||[]).filter(y=>y.key!==x.yt)];if(tl){let ti=0;const wz=el('p','klein'),ya=el('a','knopf','In YouTube ansehen');ya.appendChild(el('small','','Mit deinem Premium-Konto ohne Werbung'));paar.after(ya);c.appendChild(wz);ya.href=ytLink(tl[0].key);const spiel=laut=>{const tr=tl[ti%tl.length],key=tr.key;ya.href=ytLink(key);wz.textContent='Trailer '+(ti%tl.length+1)+' von '+tl.length+': '+(tr.de?'Deutsch':'Englisch')+' · '+tr.name;ti++;const b=el('div','bild'),alt=d.querySelector('.bild');b.appendChild(rahmen(key,laut?{}:{mute:1}));alt?alt.replaceWith(b):c.before(b);d.scrollTop=0};paar.appendChild(knopf(tl.length>1?'Anderer Trailer':'Trailer','knopf',()=>spiel(1)));if(ton)spiel(1);else if(S.vor!==false)spiel(0)}
+    let tl=await trailer(x,i);if(nr!==offen)return;if(x.yt)tl=[{key:x.yt,name:x.ytn||'',de:true},...(tl||[]).filter(y=>y.key!==x.yt)];if(tl){let ti=0;const wz=el('p','klein'),ya=el('a','knopf','Trailer in YouTube');ya.appendChild(el('small','','Mit deinem Premium-Konto ohne Werbung'));paar.after(ya);c.appendChild(wz);ya.href=ytLink(tl[0].key);const spiel=laut=>{const tr=tl[ti%tl.length],key=tr.key;ya.href=ytLink(key);wz.textContent='Trailer '+(ti%tl.length+1)+' von '+tl.length+': '+(tr.de?'Deutsch':'Englisch')+' · '+tr.name;ti++;const b=el('div','bild'),alt=d.querySelector('.bild');b.appendChild(rahmen(key,laut?{}:{mute:1}));alt?alt.replaceWith(b):c.before(b);d.scrollTop=0};paar.appendChild(knopf(V()==='video'&&tl.length>1?'Anderer Trailer':'Trailer hier','knopf',()=>spiel(1)));if(ton)spiel(1);else if(V()==='video')spiel(0)}
     else{const e=el('a','knopf','Trailer suchen');e.href='https://www.youtube.com/results?search_query='+encodeURIComponent(x.t+' '+x.j+' Trailer deutsch');e.appendChild(el('small','','Auf YouTube'));paar.appendChild(e)}
   }catch(e){if(nr===offen){kn.innerHTML='';fehler(e,kn);kn.lastChild.onclick=()=>zeig(x)}}}
 $('d').addEventListener('click',e=>{if(e.target===$('d'))$('d').close()});$('d').addEventListener('close',()=>{offen++;$('d').innerHTML=''});
@@ -344,7 +352,7 @@ function mehr(){const m=el('div','seite'),l=el('div','liste');m.append(el('h2','
   const z=el('label','','Land'),s=el('select');s.id='land';for(const k in LAND){const o=el('option','',LAND[k]);o.value=k;s.appendChild(o)}s.value=S.land;s.onchange=()=>{S.land=s.value;merke()};z.appendChild(s);l.appendChild(z);
   for(const k in DIENST){const b=el('label','',DIENST[k].n),i=el('input');i.type='checkbox';i.id='an-'+k;i.checked=S.an.includes(k);i.onchange=()=>{S.an=Object.keys(DIENST).filter(y=>y===k?i.checked:S.an.includes(y));if(filter===k)filter='';merke()};b.appendChild(i);l.appendChild(b)}
   {const b=el('label','','YouTube (Trailer-Kino)'),i=el('input');i.type='checkbox';i.id='an-yt';i.checked=S.yt!==false;i.onchange=()=>{S.yt=i.checked;merke()};b.appendChild(i);l.appendChild(b)}
-  const vl=el('label','','Vorschau automatisch'),vi=el('input');vi.type='checkbox';vi.checked=S.vor!==false;vi.onchange=()=>{S.vor=vi.checked;merke()};vl.appendChild(vi);l.appendChild(vl);
+  const vl=el('label','','Vorschau'),vi=el('select');vi.id='vorart';[['bild','Szenenbilder, ohne Werbung'],['video','Trailer von YouTube'],['aus','Aus']].forEach(([k,n])=>{const o=el('option','',n);o.value=k;vi.appendChild(o)});vi.value=V();vi.onchange=()=>{S.vor=vi.value!=='aus';if(S.vor)S.vorArt=vi.value;merke()};vl.appendChild(vi);l.appendChild(vl);
   const ol=el('label','','Titel ohne Trailer ausblenden'),oi=el('input');oi.type='checkbox';oi.id='nurt';oi.checked=!!S.nurT;oi.onchange=()=>{S.nurT=oi.checked;merke()};ol.appendChild(oi);l.appendChild(ol);
   l.appendChild(knopf('Trailer prüfen','knopf',()=>geh('pruef')));
   const n=knopf('Schlüssel ändern','knopf',()=>geh('start'));l.appendChild(n);
@@ -364,17 +372,17 @@ async function pruef(){const nr=lauf,m=el('div','seite'),st=el('p','hin','Lade d
     const stand=(t,x)=>{if(!da()||(!x&&Date.now()-lange<400))return;lange=Date.now();const d=zahl('d'),e=zahl('e'),o=zahl('o'),n=zahl('n'),f=d+e+o+n;st.textContent=t;bal.value=L.length?f/L.length:1;z2.textContent=f.toLocaleString('de-AT')+' von '+L.length.toLocaleString('de-AT')+' geprüft: '+d+' deutsch, '+e+' englisch, '+(o+n)+' ohne Trailer'};
     const neu=L.filter(x=>!PR.d[x.a+x.id]);stand('Schritt 1 von 2: Trailer suchen. Lass die App offen.',1);
     await parallel(neu,14,async x=>{const v=await oft(()=>tmdb(x.a+'/'+x.id+'/videos',{include_video_language:'de,en'},1));if(v)await trailer(x,{videos:v,original_language:x.o,original_title:x.ot,number_of_seasons:1},1);stand('Schritt 1 von 2: Trailer suchen. Lass die App offen.')});if(!da())return;
-    const luecke=L.filter(x=>PR.d[x.a+x.id]==='o');await parallel(luecke,5,async x=>{if(KC.voll())return;await trailer(x,{original_language:x.o,original_title:x.ot});stand('Schritt 2 von 2: Lücken mit KinoCheck füllen.')});if(!da())return;
-    schreib('tvkino-pr',PR);const rest=zahl('o');stand(rest?'Fast fertig. '+(KC.aus==='nicht erreichbar'?'KinoCheck ist von hier nicht erreichbar.':'KinoCheck erlaubt 1000 Abfragen am Tag. Öffne die Prüfung morgen nochmals, dann geht es weiter.'):'Fertig!',1);bal.hidden=true;
+    const luecke=L.filter(x=>PR.d[x.a+x.id]==='o');await parallel(luecke,5,async x=>{if(KC.voll()||KC.s.n>=400)return;await trailer(x,{original_language:x.o,original_title:x.ot});stand('Schritt 2 von 2: Lücken mit KinoCheck füllen.')});if(!da())return;
+    schreib('tvkino-pr',PR);stand('Fertig!',1);bal.hidden=true;
     li.appendChild(el('h3','','Nach Dienst'));for(const k of S.an){const g=[...(proDienst[k]||[])],c=w=>g.filter(i=>PR.d[i]===w).length;const b=el('div','zeile',DIENST[k].n);b.appendChild(el('small','',g.length+' Titel: '+c('d')+' deutsch, '+c('e')+' englisch, '+(c('o')+c('n'))+' ohne'));li.appendChild(b)}
     const ohne=L.filter(x=>/[on]/.test(PR.d[x.a+x.id]));if(ohne.length){li.appendChild(el('h3','','Ohne Trailer, die bekanntesten zuerst'));ohne.slice(0,60).forEach(x=>{const b=knopf(x.t,'zeile',()=>zeig(x));b.appendChild(el('small','',(x.a==='tv'?'Serie':'Film')+(x.j?' · '+x.j:'')));li.appendChild(b)})}
   }catch(e){if(da())fehler(e,li)}finally{try{wl&&wl.release()}catch(e){}}}
 let jetzt='';const SEITE={kino,suche,merk,mehr,start,pruef};
-function geh(s){lauf++;FILM.halt();document.body.classList.remove('voll');document.documentElement.classList.remove('voll');jetzt=s;$('app').innerHTML='';$('nav').hidden=s==='start';document.querySelectorAll('#nav button').forEach(b=>b.dataset.s===s?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));scrollTo(0,0);SEITE[s]()}
+function geh(s){lauf++;FILM.halt();SZENE.halt();document.body.classList.remove('voll');document.documentElement.classList.remove('voll');jetzt=s;$('app').innerHTML='';$('nav').hidden=s==='start';document.querySelectorAll('#nav button').forEach(b=>b.dataset.s===s?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));scrollTo(0,0);SEITE[s]()}
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{if(b.dataset.s==='wuerfel')return wuerfel();if(b.dataset.s==='kino'){drin=false;filter=''}geh(b.dataset.s)});
 geh(S.key?'kino':'start');
 // Gibt es eine neue Version? Dann still laden
-const VERSION=23;async function frisch(){try{const t=await(await fetch(location.pathname,{cache:'reload'})).text(),v=/const VERSION=(\d+)/.exec(t);if(v&&+v[1]>VERSION&&!$('d').open&&jetzt!=='start')location.reload()}catch(e){}}
+const VERSION=24;async function frisch(){try{const t=await(await fetch(location.pathname,{cache:'reload'})).text(),v=/const VERSION=(\d+)/.exec(t);if(v&&+v[1]>VERSION&&!$('d').open&&jetzt!=='start')location.reload()}catch(e){}}
 setTimeout(frisch,2500);if(S.key)setTimeout(kiLaden,3500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)frisch()});
 }
 </script></body></html>
