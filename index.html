@@ -32,7 +32,7 @@ dialog:focus{outline:0}dialog .bild{width:100%;aspect-ratio:16/10;object-fit:cov
 .inhalt{padding:18px var(--rand) calc(28px + env(safe-area-inset-bottom))}.inhalt h2{font-size:28px;line-height:1.1;font-weight:800}.daten{color:var(--leise);margin:6px 0 16px}
 .knopf{display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:54px;width:100%;border-radius:14px;margin-top:10px;padding:8px 14px;background:var(--flaeche);color:var(--ink);font-weight:700;text-decoration:none;text-align:center;line-height:1.25}.knopf small{font-weight:400;font-size:13px;opacity:.85}.knopf.los{background:var(--rot);color:#fff}
 .paar{display:flex;gap:10px}.text{margin-top:18px;color:#e6dad6}.klein{font-size:13px;color:var(--leise);margin-top:18px}.klein a,.hin a{color:inherit}
-.liste{padding:0 var(--rand)}.liste label{display:flex;justify-content:space-between;align-items:center;min-height:52px;border-bottom:1px solid #ffffff1c}.liste input{width:24px;height:24px;accent-color:var(--rot)}progress{display:block;width:calc(100% - 2*var(--rand));margin:12px var(--rand);height:8px;accent-color:var(--rot)}.liste h3{font-size:18px;padding:22px 0 4px}.zeile{display:block;width:100%;text-align:left;min-height:48px;padding:8px 0;border-bottom:1px solid #ffffff1c}.zeile{color:inherit;text-decoration:none}.zeile small{display:block;color:var(--leise);overflow-wrap:anywhere}.liste select{min-height:44px;background:var(--flaeche);border:0;border-radius:10px;padding:0 12px;font-size:16px}
+.liste{padding:0 var(--rand)}.liste label{display:flex;justify-content:space-between;align-items:center;min-height:52px;border-bottom:1px solid #ffffff1c}.liste input{width:24px;height:24px;accent-color:var(--rot)}progress{display:block;width:calc(100% - 2*var(--rand));margin:12px var(--rand);height:8px;accent-color:var(--rot)}.liste h3{font-size:18px;padding:22px 0 4px}.zeile{display:block;width:100%;text-align:left;min-height:48px;padding:8px 0;border-bottom:1px solid #ffffff1c}.schritte{margin:16px 0;padding:0 var(--rand) 0 calc(var(--rand) + 22px)}.schritte li{padding:4px 0}.schritte a{color:inherit}.zeile{color:inherit;text-decoration:none}.zeile small{display:block;color:var(--leise);overflow-wrap:anywhere}.liste select{min-height:44px;background:var(--flaeche);border:0;border-radius:10px;padding:0 12px;font-size:16px}
 .start{min-height:100dvh;display:flex;flex-direction:column;justify-content:flex-end;padding:0 0 calc(30px + env(safe-area-inset-bottom));background:linear-gradient(#0000 25%,var(--bg) 62%),repeating-linear-gradient(90deg,#8d1f24 0 26px,#b52c2c 26px 44px,#6d161d 44px 62px)}.start h2{font-size:44px;line-height:1.05;font-weight:800;padding:0 var(--rand) 10px}.start .knopf{width:calc(100% - 2*var(--rand));margin:12px var(--rand) 0}
 .toast{position:fixed;z-index:9;left:var(--rand);right:var(--rand);bottom:calc(90px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);border-radius:12px;padding:12px 16px;font-weight:600;text-align:center}
 
@@ -313,9 +313,33 @@ async function wo(x){const [n,r]=await Promise.all([anbieter(),tmdb(x.a+'/'+x.id
 // Die HBO-App oeffnet nur bestimmte Adressen (play.hbomax.com/movie/ID, /show/ID, /search). Alte Adressen umschreiben, Unbrauchbares weglassen
 function hboLink(u){const m=/\/(movies?|shows?|series|mini-series|standalone|topical|event)\/(?:[^\/?#]+\/)?([0-9a-f]{8}-[0-9a-f-]{27})/i.exec(u);if(!m)return'';const a=m[1].toLowerCase();return'https://play.hbomax.com/'+(/^movie/.test(a)?'movie':/^(show|series)/.test(a)?'show':a)+'/'+m[2].toLowerCase()}
 
+// ---- Direktlinks von Movie of the Night: einmal alle Titel je Dienst laden, 20 je Abfrage, 1000 Abfragen im Monat sind gratis
+const HOST={hbo:'https://play.hbomax.com/',disney:'https://www.disneyplus.com/',paramount:'https://www.paramountplus.com/',apple:'https://tv.apple.com/',netflix:'https://www.netflix.com/'};
+function sauber(k,u){let a;try{a=new URL(u)}catch(e){return''}if(a.protocol!=='https:'||!DIENST[k].w.test(a.hostname.replace(/^www\./,'')))return'';
+  if(k==='hbo'){if(a.hostname==='play.hbomax.com'&&/^\/(show|movie|mini-series|standalone|topical|event|video|sport)\/./.test(a.pathname))return HOST.hbo+a.pathname.slice(1);return hboLink(u)}
+  if(k==='paramount')return HOST.paramount+a.pathname.replace(/^\/[a-z]{2}(-[a-z]{2})?(?=\/(shows|movies|brands|browse)\/)/i,'').slice(1);
+  return a.origin+a.pathname}
+const DL=lies('tvkino-dl',{monat:'',n:0,t:0,land:'',cur:{},fertig:{},d:{}});let dlLauf=null,dlFehler='';
+const dlSoll=()=>['hbo','paramount','disney','apple','netflix'].filter(k=>S.an.includes(k));
+async function dlHole(pfad,p){const m=heute().slice(0,7);if(DL.monat!==m){DL.monat=m;DL.n=0}if(DL.n>=960)throw Error('limit');DL.n++;const u=new URL('https://api.movieofthenight.com/v4/'+pfad);Object.entries(p).forEach(([k,v])=>u.searchParams.set(k,v));
+  const a=await fetch(u,{headers:{'X-API-Key':S.sk}});if(a.status===401||a.status===403)throw Error('schluessel');if(a.status===429)throw Error('limit');if(!a.ok)throw Error('status '+a.status);return a.json()}
+function dlNimm(x){const m=/^(movie|tv)\/(\d+)$/.exec(x&&x.tmdbId||'');if(!m)return;const o={};((x.streamingOptions||{})[S.land.toLowerCase()]||[]).forEach(y=>{const k=y.service&&y.service.id;if(!HOST[k]||o[k]||/^(rent|buy|addon)$/.test(y.type))return;const v=(m[1]==='movie'&&y.videoLink&&sauber(k,y.videoLink))||sauber(k,y.link||'');if(v)o[k]=v.startsWith(HOST[k])?v.slice(HOST[k].length):v});
+  const id=m[1]+m[2],alt=DL.d[id]||{};if(Object.keys(o).length){DL.d[id]={...alt,...o};delete links[id]}}
+const dlVon=x=>{const o={},d=DL.d[x.a+x.id]||{};for(const k in d)if(HOST[k])o[k]=/^https:/.test(d[k])?d[k]:HOST[k]+d[k];return o};
+function dlLaden(melde=()=>{}){if(dlLauf||!S.sk)return dlLauf||Promise.resolve();
+  if(DL.land!==S.land||Date.now()-DL.t>32*864e5&&dlSoll().every(k=>DL.fertig[k])){DL.land=S.land;DL.t=Date.now();DL.cur={};DL.fertig={}}
+  return dlLauf=(async()=>{dlFehler='';try{for(const k of dlSoll()){let fehl=0,ordnung=true;while(!DL.fertig[k]){const p={country:S.land.toLowerCase(),catalogs:k,series_granularity:'show',show_type:DL.cur[k+'t']||'movie'};if(ordnung){p.order_by='popularity_1year';p.order_direction='desc'}if(DL.cur[k])p.cursor=DL.cur[k];
+        let j;try{j=await dlHole('shows/search/filters',p);fehl=0}catch(e){if(/schluessel|limit/.test(e.message))throw e;if(/status 400/.test(e.message)&&ordnung&&!DL.cur[k]){ordnung=false;continue}if(++fehl>3)throw e;await new Promise(x=>setTimeout(x,1500*fehl));continue}
+        (j.shows||[]).forEach(dlNimm);if(j.hasMore&&j.nextCursor)DL.cur[k]=j.nextCursor;else{delete DL.cur[k];if((DL.cur[k+'t']||'movie')==='movie')DL.cur[k+'t']='series';else{DL.fertig[k]=1;delete DL.cur[k+'t']}}
+        if(DL.n%10===0||DL.fertig[k])schreib('tvkino-dl',DL);melde(k)}}}catch(e){dlFehler=e.message}finally{schreib('tvkino-dl',DL);dlLauf=null;melde('')}})()}
+// Fehlt ein Titel in der Liste (ganz neu), einzeln nachfragen
+const dlGefragt={};async function dlEinzeln(x){const id=x.a+x.id;if(!S.sk||dlGefragt[id]||dlLauf)return;dlGefragt[id]=1;try{dlNimm(await dlHole('shows/'+x.a+'/'+x.id,{country:S.land.toLowerCase(),series_granularity:'show'}));schreib('tvkino-dl',DL)}catch(e){}}
+
 // ---- Direkter Link: Wikidata kennt zu vielen Titeln die Nummer beim Dienst ----
 async function direkt(x){
-  const id=x.a+x.id;if(links[id])return links[id];
+  const id=x.a+x.id;if(links[id])return links[id];const w=await wo(x).catch(()=>[]);let dl=dlVon(x);if(w.some(k=>/hbo|paramount|disney/.test(k)&&!dl[k])&&dlSoll().every(k=>DL.fertig[k])){await dlEinzeln(x);dl=dlVon(x)}if(w.length&&w.every(k=>dl[k]))return links[id]=dl;return{...await wikidata(x),...dl}}
+async function wikidata(x){
+  const id=x.a+x.id+'w';if(links[id])return links[id];
   const q=`SELECT ?v ?f WHERE { ?i wdt:${x.a==='movie'?'P4947':'P4983'} "${+x.id}" . ?i ?c ?v . ?p wikibase:directClaim ?c ; wikibase:propertyType wikibase:ExternalId ; rdfs:label ?l ; wdt:P1630 ?f . FILTER(LANG(?l)="en") FILTER(REGEX(?l,"Netflix|Disney|Apple TV|HBO|Paramount")) }`;
   const st=new AbortController(),u=setTimeout(()=>st.abort(),6000),o={};
   try{const r=await(await fetch('https://query.wikidata.org/sparql?format=json&query='+encodeURIComponent(q),{signal:st.signal,headers:{Accept:'application/sparql-results+json'}})).json();
@@ -323,9 +347,9 @@ async function direkt(x){
   }catch(e){}finally{clearTimeout(u)}return o}
 
 // Welche Knoepfe gibt es fuer diesen Titel? haupt 2 = direkter Link, 1 = nur Dienst oeffnen
-function wege(x,w,l){const o=[];w.forEach(k=>{const s=DIENST[k],u=l[k],nf=k==='netflix'&&/^https:\/\/www\.netflix\.com\/(?:[a-z-]+\/)?title\/(\d+)/.exec(u||'');
+function wege(x,w,l){const o=[];w.forEach(k=>{const s=DIENST[k],u=l[k],nf=k==='netflix'&&/^https:\/\/www\.netflix\.com\/(?:[a-z-]+\/)?(?:title|watch)\/(\d+)/.exec(u||'');
   if(nf){o.push({k,haupt:3,t:'Netflix abspielen',u:'https://www.netflix.com/watch/'+nf[1],klein:'Startet direkt'});if(x.a==='tv')o.push({haupt:0,t:'Alle Folgen in Netflix',u})}
-  else if(u)o.push({k,haupt:2,t:'In '+s.n+' ansehen',u});
+  else if(u){const so=(k==='disney'&&/\/play\//.test(u))||(k==='hbo'&&/\/video\//.test(u));o.push({k,haupt:so?3:2,t:so?s.n+' abspielen':'In '+s.n+' ansehen',u,klein:so?'Startet direkt':undefined})}
   else o.push({k,haupt:1,such:1,t:s.n+' öffnen',u:s.s(encodeURIComponent(x.t),x),klein:'Dort nach dem Titel suchen'})});return o}
 const details=x=>tmdb(x.a+'/'+x.id,{append_to_response:'videos,images,watch/providers',include_video_language:'de,en',include_image_language:'de,en,null'});
 
@@ -358,13 +382,21 @@ function mehr(){const m=el('div','seite'),l=el('div','liste');m.append(el('h2','
   {const b=el('label','','YouTube (Trailer-Kino)'),i=el('input');i.type='checkbox';i.id='an-yt';i.checked=S.yt!==false;i.onchange=()=>{S.yt=i.checked;merke()};b.appendChild(i);l.appendChild(b)}
   const vl=el('label','','Vorschau'),vi=el('select');vi.id='vorart';[['bild','Szenenbilder, ohne Werbung'],['video','Trailer von YouTube'],['aus','Aus']].forEach(([k,n])=>{const o=el('option','',n);o.value=k;vi.appendChild(o)});vi.value=V();vi.onchange=()=>{S.vor=vi.value!=='aus';if(S.vor)S.vorArt=vi.value;merke()};vl.appendChild(vi);l.appendChild(vl);
   const ol=el('label','','Titel ohne Trailer ausblenden'),oi=el('input');oi.type='checkbox';oi.id='nurt';oi.checked=!!S.nurT;oi.onchange=()=>{S.nurT=oi.checked;merke()};ol.appendChild(oi);l.appendChild(ol);
+  l.appendChild(knopf('Direkt zum Film einrichten','knopf',()=>geh('direktlinks')));
   l.appendChild(knopf('App-Links testen','knopf',()=>geh('links2')));
   l.appendChild(knopf('Trailer prüfen','knopf',()=>geh('pruef')));
   const n=knopf('Schlüssel ändern','knopf',()=>geh('start'));l.appendChild(n);
-  l.appendChild(el('p','klein','This product uses the TMDB API but is not endorsed or certified by TMDB. Filmdaten und Bilder: TMDB. Verfügbarkeit: JustWatch. Direktlinks: Wikidata. Trailer: YouTube und KinoCheck. Dein Schlüssel und deine Merkliste bleiben auf diesem iPhone.'));$('app').appendChild(m)}
+  l.appendChild(el('p','klein','This product uses the TMDB API but is not endorsed or certified by TMDB. Filmdaten und Bilder: TMDB. Verfügbarkeit: JustWatch. Direktlinks: Wikidata. Trailer: YouTube und KinoCheck. App-Links: Streaming Availability API von Movie of the Night. Dein Schlüssel und deine Merkliste bleiben auf diesem iPhone.'));$('app').appendChild(m)}
 function start(){const m=el('div','start'),f=el('input','feld'),h=el('p','hin','Füge deinen Gratis-Schlüssel von TMDB ein. Er bleibt nur auf diesem iPhone.');f.id='key';f.placeholder='TMDB-Schlüssel';f.setAttribute('aria-label','TMDB-Schlüssel');f.autocomplete='off';f.autocapitalize='off';f.spellcheck=false;f.style.marginTop='16px';
   const b=knopf('Los gehts','knopf los',async()=>{const alt=S.key;S.key=f.value.trim();if(!S.key)return h.textContent='Bitte zuerst den Schlüssel einfügen.';h.textContent='Prüfe …';try{for(const k in puffer)delete puffer[k];await tmdb('configuration');merke();geh('kino');setTimeout(kiLaden,1500)}catch(e){S.key=alt;h.textContent=e.message==='schluessel'?'Dieser Schlüssel stimmt nicht. Kopiere ihn nochmals ganz.':'Keine Verbindung zu TMDB. Versuch es nochmals.'}});
   m.append(el('h2','','Homeflix'),h,f,b);if(S.key)m.appendChild(knopf('Zurück','knopf',()=>geh('mehr')));$('app').appendChild(m)}
+// Schluessel fuer die Direktlinks
+function direktlinks(){const m=el('div','seite'),h=el('p','hin','Mit einem zweiten Gratis-Schlüssel öffnet Homeflix bei HBO Max, Paramount+ und Disney+ direkt den Film.'),li=el('ol','schritte'),f=el('input','feld'),st=el('p','hin'),bal=el('progress');bal.hidden=true;f.id='sk';f.placeholder='Schlüssel von Movie of the Night';f.setAttribute('aria-label','Schlüssel von Movie of the Night');f.autocomplete='off';f.autocapitalize='off';f.spellcheck=false;f.value=S.sk||'';
+  const a=el('a','','Movie of the Night öffnen');a.href='https://www.movieofthenight.com/about/api/pricing';const l1=el('li');l1.appendChild(a);li.append(l1,el('li','','Beim Gratis-Plan auf „Get started“ tippen und anmelden'),el('li','','Den API-Schlüssel kopieren und hier einfügen'));
+  const nr=lauf,zeig2=k=>{if(nr!==lauf)return;const g=dlSoll(),n=Object.keys(DL.d).length,c=g.filter(x=>DL.fertig[x]).length;bal.hidden=!dlLauf;bal.max=g.length;bal.value=c;st.textContent=dlFehler==='schluessel'?'Dieser Schlüssel stimmt nicht. Kopiere ihn nochmals ganz.':(n?n.toLocaleString('de-AT')+' Titel mit Direktlink. ':'')+(dlLauf?'Lade '+(k&&DIENST[k]?DIENST[k].n:'')+' …':c===g.length&&n?'Fertig!':dlFehler==='limit'?'Für diesen Monat ist das Gratis-Limit erreicht, der Rest folgt nächsten Monat.':dlFehler?'Unterbrochen ('+dlFehler+'). Tippe nochmals auf Laden.':'')};
+  const b=knopf('Direktlinks laden','knopf los',()=>{const v=f.value.trim();if(!v){st.textContent='Bitte zuerst den Schlüssel einfügen.';return}S.sk=v;merke();const p=dlLaden(zeig2);zeig2();p.then(()=>zeig2())});b.style.cssText=knopfRand;
+  m.append(el('h2','','Direkt zum Film'),h,li,f,b,bal,st);$('app').appendChild(m);if(dlLauf){const t=setInterval(()=>{if(nr!==lauf||!dlLauf)clearInterval(t);zeig2()},700)}zeig2()}
+const knopfRand='width:calc(100% - 40px);margin:14px 20px';
 // Welche Adresse springt auf diesem iPhone in welche App?
 function links2(){const m=el('div','seite'),l=el('div','liste');m.append(el('h2','','App-Links testen'),el('p','hin','Tippe jede Zeile einmal an und merk dir, welche in der App landen. Danach hierher zurückkommen.'),l);
   const D='422f6dcc-226f-44e7-98d4-22de69b31cf3';
@@ -388,12 +420,12 @@ async function pruef(){const nr=lauf,m=el('div','seite'),st=el('p','hin','Lade d
     li.appendChild(el('h3','','Nach Dienst'));for(const k of S.an){const g=[...(proDienst[k]||[])],c=w=>g.filter(i=>PR.d[i]===w).length;const b=el('div','zeile',DIENST[k].n);b.appendChild(el('small','',g.length+' Titel: '+c('d')+' deutsch, '+c('e')+' englisch, '+(c('o')+c('n'))+' ohne'));li.appendChild(b)}
     const ohne=L.filter(x=>/[on]/.test(PR.d[x.a+x.id]));if(ohne.length){li.appendChild(el('h3','','Ohne Trailer, die bekanntesten zuerst'));ohne.slice(0,60).forEach(x=>{const b=knopf(x.t,'zeile',()=>zeig(x));b.appendChild(el('small','',(x.a==='tv'?'Serie':'Film')+(x.j?' · '+x.j:'')));li.appendChild(b)})}
   }catch(e){if(da())fehler(e,li)}finally{try{wl&&wl.release()}catch(e){}}}
-let jetzt='';const SEITE={kino,suche,merk,mehr,start,pruef,links2};
+let jetzt='';const SEITE={kino,suche,merk,mehr,start,pruef,links2,direktlinks};
 function geh(s){lauf++;FILM.halt();SZENE.halt();document.body.classList.remove('voll');document.documentElement.classList.remove('voll');jetzt=s;$('app').innerHTML='';$('nav').hidden=s==='start';document.querySelectorAll('#nav button').forEach(b=>b.dataset.s===s?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));scrollTo(0,0);SEITE[s]()}
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{if(b.dataset.s==='wuerfel')return wuerfel();if(b.dataset.s==='kino'){drin=false;filter=''}geh(b.dataset.s)});
 geh(S.key?'kino':'start');
 // Gibt es eine neue Version? Dann still laden
-const VERSION=26;async function frisch(){try{const t=await(await fetch(location.pathname,{cache:'reload'})).text(),v=/const VERSION=(\d+)/.exec(t);if(v&&+v[1]>VERSION&&!$('d').open&&jetzt!=='start')location.reload()}catch(e){}}
-setTimeout(frisch,2500);if(S.key)setTimeout(kiLaden,3500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)frisch()});
+const VERSION=27;async function frisch(){try{const t=await(await fetch(location.pathname,{cache:'reload'})).text(),v=/const VERSION=(\d+)/.exec(t);if(v&&+v[1]>VERSION&&!$('d').open&&jetzt!=='start')location.reload()}catch(e){}}
+setTimeout(frisch,2500);if(S.key){setTimeout(kiLaden,3500);setTimeout(dlLaden,7000)}document.addEventListener('visibilitychange',()=>{if(!document.hidden)frisch()});
 }
 </script></body></html>
