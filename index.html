@@ -233,7 +233,7 @@ tun.appendChild(p2);
     c.addEventListener('click',e=>{if(i!==da||!c.href){e.preventDefault();zu(i);return}if(c.kl)c.kl()});co.appendChild(c)});dreh()}
   async function mehrFilme(){if(ende||holt)return;holt=true;const meine=ladung;try{const t=await roh({...P,page:seite+1},art,b.d);if(nr!==lauf||meine!==ladung)return;seite++;ende=seite>=Math.min(t.total_pages||1,25);dazu(t.results.map(z=>kurz(z,art)).filter(z=>z.p&&!L.some(v=>v.id===z.id)))}catch(e){}finally{if(meine===ladung)holt=false}}
   async function lade(){
-    const F=art==='movie',d=F?'primary_release_date':'first_air_date',K=[['Beliebt',{}],['Neu',{sort_by:d+'.desc',[d+'.lte']:heute(),'vote_count.gte':F?30:10}],['Top',{sort_by:'vote_average.desc','vote_count.gte':F?1500:400}],...GENRE.map(g=>[g[0],{with_genres:g[F?1:2]}]),['Gemerkt',null]],meine=++ladung;kat=Math.min(kat,K.length-1);P=K[kat][1];
+    const F=art==='movie',d=F?'primary_release_date':'first_air_date',K=[['Beliebt',{}],['Neu',{sort_by:d+'.desc',[d+'.lte']:heute(),'vote_count.gte':F?3:2}],['Top',{sort_by:'vote_average.desc','vote_count.gte':F?1500:400}],...GENRE.map(g=>[g[0],{with_genres:g[F?1:2]}]),['Gemerkt',null]],meine=++ladung;kat=Math.min(kat,K.length-1);P=K[kat][1];
     ka.innerHTML='';K.forEach((z,i)=>{const q=knopf(z[0],'',()=>{kat=i;lade()});q.setAttribute('aria-pressed',i===kat);ka.appendChild(q);if(i===kat)requestAnimationFrame(()=>ka.scrollTo({left:q.offsetLeft-20,behavior:'smooth'}))});
     da=-1;L=[];seite=1;ende=true;holt=false;M.neu();clearTimeout(uhr);co.innerHTML='';co.scrollTop=0;
     try{const t=P?await roh(P,art,b.d):null,l=t?t.results.map(z=>kurz(z,art)).filter(z=>z.p):S.merk.filter(z=>z.a===art&&z.p);if(nr!==lauf||meine!==ladung)return;ende=!t||(t.total_pages||1)<2;co.innerHTML='';
@@ -308,7 +308,7 @@ function geh(s){lauf++;FILM.halt();document.body.classList.remove('voll');docume
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{if(b.dataset.s==='wuerfel')return wuerfel();if(b.dataset.s==='kino'){drin=false;filter=''}geh(b.dataset.s)});
 geh(S.key?'kino':'start');
 // Gibt es eine neue Version? Dann still laden
-const VERSION=18;async function frisch(){try{const t=await(await fetch(location.pathname,{cache:'reload'})).text(),v=/const VERSION=(\d+)/.exec(t);if(v&&+v[1]>VERSION&&!$('d').open&&jetzt!=='start')location.reload()}catch(e){}}
+const VERSION=19;async function frisch(){try{const t=await(await fetch(location.pathname,{cache:'reload'})).text(),v=/const VERSION=(\d+)/.exec(t);if(v&&+v[1]>VERSION&&!$('d').open&&jetzt!=='start')location.reload()}catch(e){}}
 setTimeout(frisch,2500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)frisch()});
 }
 </script></body></html>
