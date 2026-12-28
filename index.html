@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Homeflix">
-<meta name="referrer" content="strict-origin-when-cross-origin"><meta name="theme-color" content="#120c12"><link rel="apple-touch-icon" href="homeflix.png"><link rel="icon" href="homeflix.png">
+<meta name="referrer" content="strict-origin-when-cross-origin"><meta name="theme-color" content="#120c12"><link rel="apple-touch-icon" href="IMG_2969.png"><link rel="icon" href="IMG_2969.png">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preconnect" href="https://www.youtube.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,500;0,700;0,800;0,900;1,900&display=swap">
 <style>
 :root{color-scheme:dark;--bg:#120c12;--flaeche:#231821;--ink:#fbf3ea;--leise:#b9a7ae;--rot:#e2453a;--rand:20px}
@@ -308,7 +308,7 @@ function geh(s){lauf++;FILM.halt();document.body.classList.remove('voll');docume
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{if(b.dataset.s==='wuerfel')return wuerfel();if(b.dataset.s==='kino'){drin=false;filter=''}geh(b.dataset.s)});
 geh(S.key?'kino':'start');
 // Gibt es eine neue Version? Dann still laden
-const VERSION=17;async function frisch(){try{const t=await(await fetch(location.pathname,{cache:'reload'})).text(),v=/const VERSION=(\d+)/.exec(t);if(v&&+v[1]>VERSION&&!$('d').open&&jetzt!=='start')location.reload()}catch(e){}}
+const VERSION=18;async function frisch(){try{const t=await(await fetch(location.pathname,{cache:'reload'})).text(),v=/const VERSION=(\d+)/.exec(t);if(v&&+v[1]>VERSION&&!$('d').open&&jetzt!=='start')location.reload()}catch(e){}}
 setTimeout(frisch,2500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)frisch()});
 }
 </script></body></html>
