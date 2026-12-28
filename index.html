@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="de"><head><meta charset="utf-8"><title>TV Kino</title>
+<html lang="de"><head><meta charset="utf-8"><title>Homeflix</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="TV Kino">
-<meta name="referrer" content="strict-origin-when-cross-origin"><meta name="theme-color" content="#120c12"><link rel="apple-touch-icon" href="IMG_2948.png"><link rel="icon" href="IMG_2948.png">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Homeflix">
+<meta name="referrer" content="strict-origin-when-cross-origin"><meta name="theme-color" content="#120c12"><link rel="apple-touch-icon" href="homeflix.png"><link rel="icon" href="homeflix.png">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preconnect" href="https://www.youtube.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,500;0,700;0,800;0,900;1,900&display=swap">
 <style>
 :root{color-scheme:dark;--bg:#120c12;--flaeche:#231821;--ink:#fbf3ea;--leise:#b9a7ae;--rot:#e2453a;--rand:20px}
@@ -57,18 +57,20 @@ div.bild{position:relative;aspect-ratio:16/9!important;background:#000!important
 .e2 .bg:after{background:linear-gradient(#000b,#0009 30%,#000c 60%,#000f)}
 .oben{position:absolute;z-index:3;top:var(--kopf);left:var(--l);right:var(--l);display:flex;align-items:center;gap:12px;min-height:44px}
 .marke{font-size:19px;font-weight:900;letter-spacing:-.02em;color:#f00d1c;background:#000;border-radius:6px;padding:2px 7px;transform:scaleY(1.25);line-height:1.15}
+.marke,.oben strong{flex:none;white-space:nowrap}@media(orientation:portrait){.e2 .oben{gap:8px}.e2 .marke{font-size:15px;padding:2px 6px}.e2 .oben strong{font-size:14px}.e2 .umsch{gap:0}.e2 .umsch button{padding:0 8px}}
 .umsch{display:flex;gap:4px;margin-left:auto}.umsch button{min-height:44px;padding:0 10px;font-weight:700;font-size:14px;color:#fff9}.umsch [aria-pressed=true]{color:#fff;box-shadow:inset 0 -3px #f00d1c}
 .fuss{position:absolute;z-index:3;left:0;right:0;bottom:0;height:var(--fuss);padding:0 calc(var(--l) - 6px) env(safe-area-inset-bottom);display:flex;align-items:center;background:linear-gradient(#0000,#000c 40%)}
 .fuss button{display:flex;align-items:center;gap:6px;min-height:46px;padding:0 6px;font-weight:700;font-size:12px}.fuss i{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#e9e9e9;color:#111;font-style:normal;font-weight:800;font-size:12px}.fuss svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round}.fuss time{margin-left:auto;font-weight:500;font-size:17px;padding-right:6px;font-variant-numeric:tabular-nums}
 /* Ebene 1 */
 .sys{position:absolute;z-index:2;left:var(--l);width:58%;top:calc(var(--kopf) + 58px);bottom:calc(var(--fuss) + 10px);display:flex;flex-direction:column;pointer-events:none}.sys>*{pointer-events:auto}
-.sys h2{font-size:clamp(34px,11vw,46px);line-height:1;font-weight:800;text-shadow:0 2px 12px #000;overflow-wrap:anywhere}
+.sys h2{font-size:clamp(34px,11vw,46px);line-height:1;font-weight:800;text-shadow:0 2px 12px #000;white-space:nowrap;width:max-content}
 .sys .jahr{margin-top:auto;font-size:13px;font-weight:700;text-shadow:0 1px 6px #000}.sys .jahr span{font-weight:500;color:#ddd}.sys .text2{font-size:14px;line-height:1.45;font-weight:500;margin:8px 0 16px;text-shadow:0 1px 5px #000}
 .sys .tun{display:flex;flex-direction:column;gap:10px;align-items:flex-start}.rot{display:flex;align-items:center;justify-content:center;gap:10px;min-height:48px;padding:0 18px;border-radius:12px;background:#f00d1c;color:#fff;font-weight:800;font-size:15px;text-decoration:none;text-align:center;line-height:1.15}.rot svg{width:18px;height:18px;flex:none;fill:#fff}.rot.warte{opacity:.5}
 .leer{display:flex;align-items:center;justify-content:center;min-height:44px;padding:0 14px;border-radius:12px;background:#000c;border:1.5px solid #fff9;color:#fff;font-weight:700;font-size:13px}
 .logos{position:absolute;z-index:2;right:0;top:0;bottom:0;width:39%;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none;padding:calc(var(--H,100dvh)/2 - 48px) 14px;overflow-x:hidden}.logos::-webkit-scrollbar,.kats::-webkit-scrollbar{display:none}
 .logos button{display:grid;place-items:center end;width:100%;height:96px;scroll-snap-align:center;position:relative}.logos button>div{display:grid;place-items:center end;width:100%;font-size:23px;line-height:1;font-weight:900;font-style:italic;text-align:right;text-shadow:0 2px 0 #000,0 0 10px #000;overflow-wrap:anywhere}.logos>*>div{will-change:transform}
 .logos img{max-width:100%;max-height:60px;object-fit:contain;filter:brightness(0) invert(1) drop-shadow(0 2px 6px #000)}.logos img.kachel{filter:drop-shadow(0 2px 6px #000);width:64px;height:64px;max-height:none;border-radius:15px}
+@media(orientation:portrait){.logos:not(.filme){width:44%;padding-right:34px}}
 /* Ebene 2: gleiche Aufteilung, rechts die Cover */
 .e2 .kats{position:absolute;z-index:3;left:0;right:0;top:calc(var(--kopf) + 46px);display:flex;gap:18px;overflow-x:auto;padding:0 var(--l);scrollbar-width:none}.kats button{flex:none;min-height:44px;font-weight:700;font-size:14px;color:#ffffff8c;text-shadow:0 1px 6px #000}.kats [aria-pressed=true]{color:#fff;box-shadow:inset 0 -3px #f00d1c}
 .e2 .sys{top:calc(var(--kopf) + 104px);width:56%}.e2 .bg:after{background:linear-gradient(90deg,#000e,#000b 40%,#0003 76%),linear-gradient(#000b,#0000 24%,#0000 46%,#000a 78%,#000)}
@@ -190,7 +192,7 @@ async function wortmarke(b){if(!b.net)return'';if(schrift[b.d]!=null)return schr
 
 function ebene1(){
   const nr=lauf,B0=BEREICH(),N=B0.length,B=N>1?Array.from({length:N*13},(_,i)=>B0[i%N]):B0,m=el('div','buehne e1'),bg=el('div','bg'),o=el('div','oben'),y=el('div','sys'),lo=el('div','logos'),h=el('h2'),j=el('p','jahr'),x=el('p','text2'),tun=el('div','tun'),M=maler(bg,nr);platz=Math.min(platz,N-1);
-  o.append(el('h1','marke','TV KINO'));y.append(h,j,x,tun);m.append(bg,lo,y,o,fuss([['≡','MENÜ',()=>geh('mehr')],['X','ZUFALL',wuerfel],['Y','SUCHE',()=>geh('suche')]]));$('app').appendChild(m);
+  o.append(el('h1','marke','HOMEFLIX'));y.append(h,j,x,tun);m.append(bg,lo,y,o,fuss([['≡','MENÜ',()=>geh('mehr')],['X','ZUFALL',wuerfel],['Y','SUCHE',()=>geh('suche')]]));$('app').appendChild(m);
   let da=-1,uhr;const rein=()=>{FILM.frei();drin=true;kat=0;filter=B[platz].d||'';geh('kino')};
   B.forEach((b,i)=>{const k=el('button'),kd=el('div','',b.n);k.appendChild(kd);k.setAttribute('aria-label',b.n);k.onclick=()=>i===da?rein():lo.scrollTo({top:i*k.offsetHeight,behavior:'smooth'});lo.appendChild(k);
     if(b.d)Promise.all([wortmarke(b),anbieter()]).then(([w])=>{const p=w||zeichen[b.d];if(!p||nr!==lauf)return;const g=new Image();g.alt='';if(!w)g.className='kachel';g.onload=()=>{kd.textContent='';kd.appendChild(g)};g.src=BILD+(/\.svg$/.test(p)?'original':w?'w300':'w154')+p}).catch(()=>{})});
@@ -204,7 +206,7 @@ function ebene1(){
 
 function ebene2(){
   const nr=lauf,B=BEREICH(),b=B[Math.min(platz,B.length-1)],m=el('div','buehne e1 e2'),bg=el('div','bg'),o=el('div','oben'),um=el('div','umsch'),y=el('div','sys'),lg=el('div','logo2'),st=el('p','sterne'),fa=el('p','jahr'),ro=el('div','roll'),tx=el('p'),tun=el('div','tun'),ka=el('div','kats'),co=el('div','logos filme'),M=maler(bg,nr);
-  o.append(el('h1','marke','TV KINO'),el('strong','',b.n),um);[['movie','Filme'],['tv','Serien']].forEach(([a,n])=>{const k=knopf(n,'',()=>{art=a;geh('kino')});k.setAttribute('aria-pressed',art===a);um.appendChild(k)});
+  o.append(el('h1','marke','HOMEFLIX'),el('strong','',b.n),um);[['movie','Filme'],['tv','Serien']].forEach(([a,n])=>{const k=knopf(n,'',()=>{art=a;geh('kino')});k.setAttribute('aria-pressed',art===a);um.appendChild(k)});
   ro.appendChild(tx);y.append(lg,fa,st,ro,tun);let L=[],da=-1,uhr,ladung=0,seite=1,ende=true,holt=false,P={};
   const gemerkt=q=>S.merk.some(z=>z.id===q.id&&z.a===q.a),hoch=()=>co.firstChild?co.firstChild.offsetHeight:150,zu=i=>co.scrollTo({top:i*hoch(),behavior:'smooth'});
   const f=fuss([['B','ZURÜCK',()=>{drin=false;filter='';geh('kino')}],['Y','MERKEN',()=>{const q=L[da];if(!q)return;if(gemerkt(q))S.merk=S.merk.filter(z=>!(z.id===q.id&&z.a===q.a));else S.merk.unshift(q);merke();mk(q);toast(gemerkt(q)?'Gemerkt':'Aus der Liste entfernt')}],['X','ZUFALL',()=>{if(L.length>1){let i;do i=Math.floor(Math.random()*L.length);while(i===da);zu(i)}}]]),mt=f.children[1].lastChild,mk=q=>mt.textContent=gemerkt(q)?'GEMERKT':'MERKEN';
@@ -300,13 +302,13 @@ function mehr(){const m=el('div','seite'),l=el('div','liste');m.append(el('h2','
   l.appendChild(el('p','klein','This product uses the TMDB API but is not endorsed or certified by TMDB. Filmdaten und Bilder: TMDB. Verfügbarkeit: JustWatch. Direktlinks: Wikidata. Trailer: YouTube. Dein Schlüssel und deine Merkliste bleiben auf diesem iPhone.'));$('app').appendChild(m)}
 function start(){const m=el('div','start'),f=el('input','feld'),h=el('p','hin','Füge deinen Gratis-Schlüssel von TMDB ein. Er bleibt nur auf diesem iPhone.');f.id='key';f.placeholder='TMDB-Schlüssel';f.setAttribute('aria-label','TMDB-Schlüssel');f.autocomplete='off';f.autocapitalize='off';f.spellcheck=false;f.style.marginTop='16px';
   const b=knopf('Los gehts','knopf los',async()=>{const alt=S.key;S.key=f.value.trim();if(!S.key)return h.textContent='Bitte zuerst den Schlüssel einfügen.';h.textContent='Prüfe …';try{for(const k in puffer)delete puffer[k];await tmdb('configuration');merke();geh('kino')}catch(e){S.key=alt;h.textContent=e.message==='schluessel'?'Dieser Schlüssel stimmt nicht. Kopiere ihn nochmals ganz.':'Keine Verbindung zu TMDB. Versuch es nochmals.'}});
-  m.append(el('h2','','TV Kino'),h,f,b);if(S.key)m.appendChild(knopf('Zurück','knopf',()=>geh('mehr')));$('app').appendChild(m)}
+  m.append(el('h2','','Homeflix'),h,f,b);if(S.key)m.appendChild(knopf('Zurück','knopf',()=>geh('mehr')));$('app').appendChild(m)}
 let jetzt='';const SEITE={kino,suche,merk,mehr,start};
 function geh(s){lauf++;FILM.halt();document.body.classList.remove('voll');document.documentElement.classList.remove('voll');jetzt=s;$('app').innerHTML='';$('nav').hidden=s==='start';document.querySelectorAll('#nav button').forEach(b=>b.dataset.s===s?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));scrollTo(0,0);SEITE[s]()}
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{if(b.dataset.s==='wuerfel')return wuerfel();if(b.dataset.s==='kino'){drin=false;filter=''}geh(b.dataset.s)});
 geh(S.key?'kino':'start');
 // Gibt es eine neue Version? Dann still laden
-const VERSION=15;async function frisch(){try{const t=await(await fetch(location.pathname,{cache:'reload'})).text(),v=/const VERSION=(\d+)/.exec(t);if(v&&+v[1]>VERSION&&!$('d').open&&jetzt!=='start')location.reload()}catch(e){}}
+const VERSION=17;async function frisch(){try{const t=await(await fetch(location.pathname,{cache:'reload'})).text(),v=/const VERSION=(\d+)/.exec(t);if(v&&+v[1]>VERSION&&!$('d').open&&jetzt!=='start')location.reload()}catch(e){}}
 setTimeout(frisch,2500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)frisch()});
 }
 </script></body></html>
