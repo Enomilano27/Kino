@@ -44,7 +44,7 @@ html.voll{background:#000;min-height:calc(100% + env(safe-area-inset-top))}body.
 .bg{isolation:isolate}.bg:after{content:"";position:absolute;inset:0;z-index:2}
 /* Stumme Vorschau hinter dem Rad */
 .vor{position:absolute;inset:0;z-index:0;background:#000;pointer-events:none;overflow:hidden}.bg img{z-index:1}.bg.film img{opacity:0!important}
-.vor div{--vh:calc(var(--H,100dvh)*.54);position:absolute;top:0;left:42%;height:var(--vh);width:calc(var(--vh)*16/9);transform:translateX(-50%);-webkit-mask:linear-gradient(#000 72%,#0000);mask:linear-gradient(#000 72%,#0000)}.vor iframe,.bild iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.vor div{--vh:calc(var(--H,100dvh)*.54);position:absolute;top:0;left:42%;height:var(--vh);width:calc(var(--vh)*16/9);transform:translateX(-50%);-webkit-mask:linear-gradient(#000 72%,#0000);mask:linear-gradient(#000 72%,#0000)}.bild iframe{position:absolute;inset:0;width:100%;height:100%;border:0}.vor iframe{position:absolute;left:0;top:0;width:480px;height:270px;border:0;transform-origin:0 0}
 @media(orientation:landscape){.vor div{--vh:max(var(--H,100dvh),56.25vw);top:50%;left:50%;transform:translate(-50%,-50%);-webkit-mask:none;mask:none}}
 .paar2{display:flex;gap:10px}.ton{width:48px;padding:0}.ton svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 div.bild{position:relative;aspect-ratio:16/9!important;background:#000!important}
@@ -154,15 +154,18 @@ const trailer=i=>{const v=((i.videos||{}).results||[]).filter(y=>y.site==='YouTu
 const YTS='https://www.youtube.com';let ytapi;
 const ytladen=()=>ytapi||(ytapi=new Promise((ja,nein)=>{if(window.YT&&window.YT.Player)return ja(window.YT);window.onYouTubeIframeAPIReady=()=>ja(window.YT);const j=el('script');j.src=YTS+'/iframe_api';j.onerror=()=>{ytapi=null;j.remove();nein(Error('laden'))};document.head.appendChild(j)}));
 function rahmen(key,p){const f=el('iframe');f.title='Trailer';f.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';f.allowFullscreen=true;f.referrerPolicy='strict-origin-when-cross-origin';f.src=YTS+'/embed/'+encodeURIComponent(key)+'?'+new URLSearchParams({autoplay:1,playsinline:1,rel:0,...p});return f}
-// Das Video liegt sichtbar unter dem Bild (unsichtbare Videos startet das iPhone nicht); laeuft es, blendet das Bild aus
+// Das Video liegt sichtbar unter dem Bild (unsichtbare Videos startet das iPhone nicht).
+// Erst wenn es ein paar Sekunden fluessig laeuft, blendet das Bild aus; stockt es, kommt das Bild zurueck
 function vorschau(bg,key,k){
-  const w=el('div','vor'),d=el('div'),f=rahmen(key,{mute:1,controls:0,disablekb:1,iv_load_policy:3,start:4,enablejsapi:1,origin:location.origin});w.k=k;w.setAttribute('aria-hidden','true');f.tabIndex=-1;d.appendChild(f);w.appendChild(d);bg.prepend(w);
-  let lebt=true,stand='wartet';const grundText=t=>{if(lebt){toast('Vorschau: '+t);weg()}},warte=setTimeout(()=>grundText(stand==='wartet'?'YouTube antwortet nicht':'iPhone startet das Video nicht (Stand '+stand+')'),12000);
-  function weg(){if(!lebt)return;lebt=false;clearTimeout(warte);bg.classList.remove('film');w.classList.remove('on');setTimeout(()=>w.remove(),w.isConnected?700:0)}
-  ytladen().then(Y=>{if(!lebt||!w.isConnected)return;new Y.Player(f,{events:{
-    onReady:e=>{if(!lebt)return;stand='bereit';e.target.mute();e.target.playVideo()},
-    onStateChange:e=>{if(!lebt)return;stand=e.data;if(e.data===1){clearTimeout(warte);setTimeout(()=>{if(lebt){bg.classList.add('film');w.classList.add('on')}},700)}else if(e.data===0)weg()},
-    onError:e=>grundText('YouTube-Fehler '+e.data)}})}).catch(()=>grundText('YouTube nicht erreichbar'));
+  const w=el('div','vor'),d=el('div'),f=rahmen(key,{mute:1,controls:0,disablekb:1,iv_load_policy:3,enablejsapi:1,origin:location.origin});w.k=k;w.setAttribute('aria-hidden','true');f.tabIndex=-1;d.appendChild(f);w.appendChild(d);bg.prepend(w);f.style.transform='scale('+d.offsetWidth/480+')';
+  let lebt=true,P=null,stand='wartet',zuletzt=-1,still=0;
+  const zeige=an=>{bg.classList.toggle('film',an);w.classList.toggle('on',an)},ende=t=>{if(lebt){if(t)toast('Vorschau: '+t);weg()}};
+  const takt=setInterval(()=>{if(!lebt||document.hidden)return;if(!w.isConnected)return weg();still++;if(P){let t=0;try{t=P.getCurrentTime()||0;stand=P.getPlayerState()}catch(e){}
+      if(stand===1&&t>zuletzt+.05){still=0;zuletzt=t;if(t>=3)zeige(true)}else if(still===3)zeige(false);
+      if(still===5||still===16)try{P.mute();P.playVideo()}catch(e){}}
+    if(still>=40)ende(stand===-1||stand===5?'':'lädt nicht weiter (Stand '+stand+' bei '+Math.max(0,zuletzt).toFixed(1)+' s)')},500);
+  function weg(){if(!lebt)return;lebt=false;clearInterval(takt);zeige(false);setTimeout(()=>w.remove(),w.isConnected?700:0)}
+  ytladen().then(Y=>{if(!lebt||!w.isConnected)return;const y=new Y.Player(f,{events:{onReady:()=>{P=y},onApiChange:()=>{try{y.unloadModule('captions')}catch(e){}},onStateChange:e=>{if(e.data===0)weg()},onError:e=>ende('YouTube-Fehler '+e.data)}})}).catch(()=>ende('YouTube nicht erreichbar'));
   return weg}
 // Hintergrundbild weich ueberblenden
 function maler(bg,nr){let z=0,stopp=()=>{},uhr;return{neu(){this.halt();return++z},halt(){clearTimeout(uhr);stopp();stopp=()=>{}},film(key,k){clearTimeout(uhr);if(S.vor===false)return;if(!key)return;uhr=setTimeout(()=>{if(k===z&&nr===lauf&&!document.hidden&&!$('d').open)stopp=vorschau(bg,key,k)},1300)},ist:k=>k===z&&nr===lauf,leer(){bg.querySelectorAll('img').forEach(i=>i.remove())},mal(p,g,k){if(!p)return;const i=new Image();i.alt='';i.k=k;i.onload=()=>{if(nr!==lauf||k!==z)return;bg.appendChild(i);i.offsetWidth;i.className='on';setTimeout(()=>[...bg.children].forEach(j=>{if(j!==i&&j.k!==z)j.remove()}),650)};i.src=BILD+g+p}}}
@@ -284,7 +287,7 @@ function geh(s){lauf++;document.body.classList.remove('voll');document.documentE
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{if(b.dataset.s==='wuerfel')return wuerfel();if(b.dataset.s==='kino'){drin=false;filter=''}geh(b.dataset.s)});
 geh(S.key?'kino':'start');
 // Gibt es eine neue Version? Dann still laden
-const VERSION=11;async function frisch(){try{const t=await(await fetch(location.pathname,{cache:'reload'})).text(),v=/const VERSION=(\d+)/.exec(t);if(v&&+v[1]>VERSION&&!$('d').open&&jetzt!=='start')location.reload()}catch(e){}}
+const VERSION=12;async function frisch(){try{const t=await(await fetch(location.pathname,{cache:'reload'})).text(),v=/const VERSION=(\d+)/.exec(t);if(v&&+v[1]>VERSION&&!$('d').open&&jetzt!=='start')location.reload()}catch(e){}}
 setTimeout(frisch,2500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)frisch()});
 }
 </script></body></html>
